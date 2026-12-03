@@ -1,26 +1,25 @@
-var
-  kind = require('enyo/kind'),
-  Model = require('enyo/Model'),
-  DetailsPanel = require('./DetailsPanel'),
-  Overlay = require('moonstone/Overlay'),
-  Item = require('moonstone/Item'),
-  IconButton = require('moonstone/IconButton'),
-  Scroller = require('moonstone/Scroller'),
-  MoonImage = require('moonstone/Image'),
-  EnyoImage = require('enyo/Image'),
-  Marquee = require('moonstone/Marquee'),
-  Panel = require('moonstone/Panel'),
-  Source = require('enyo/Source'),
-  Popup = require('moonstone/Popup'),
-  Spinner = require('moonstone/Spinner'),
-  DataGridList = require('moonstone/DataGridList'),
-  GridListImageItem = require('moonstone/GridListImageItem'), // FIXME: we use styles from that :/
-  AjaxSource = require('enyo/AjaxSource'),
-  Ajax = require('enyo/Ajax'),
-  Collection = require('enyo/Collection'),
-  LunaService = require('enyo-webos/LunaService'),
-  ConfigUtils = require('../configutils.js'),
-  SettingsPanel = require('./SettingsPanel.js');
+import kind = require('enyo/kind');
+import Model = require('enyo/Model');
+import DetailsPanel = require('./DetailsPanel');
+import Overlay = require('moonstone/Overlay');
+import Item = require('moonstone/Item');
+import IconButton = require('moonstone/IconButton');
+import Scroller = require('moonstone/Scroller');
+import MoonImage = require('moonstone/Image');
+import EnyoImage = require('enyo/Image');
+import Marquee = require('moonstone/Marquee');
+import Panel = require('moonstone/Panel');
+import Source = require('enyo/Source');
+import Popup = require('moonstone/Popup');
+import Spinner = require('moonstone/Spinner');
+import DataGridList = require('moonstone/DataGridList');
+import 'moonstone/GridListImageItem'; // FIXME: styles from that :/
+import AjaxSource = require('enyo/AjaxSource');
+import Ajax = require('enyo/Ajax');
+import Collection = require('enyo/Collection');
+import LunaService = require('enyo-webos/LunaService');
+import ConfigUtils = require('../configutils');
+import SettingsPanel = require('./SettingsPanel');
 
 // TODO: Support pagniation https://repo.webosbrew.org/api/apps/{page}.json
 // Page starts with 1
@@ -35,10 +34,10 @@ var NestedSource = kind({
   kind: Source,
   name: 'NestedSource',
   collection: null,
-  fetch: function (model, opts) {
+  fetch: function (model: any, opts: any) {
     console.info('NestedSource.fetch()', model, opts, this.collection);
     this.collection.fetch({
-      success: function(col, _, result) {
+      success: function (col: any, _: any, result: any) {
         console.info('nested success:', result, col);
         if (result.length === 1 && result[0].attributes.repository === null) {
           col.errorCode = '600';
@@ -47,7 +46,7 @@ var NestedSource = kind({
           opts.success(result);
         }
       },
-      error: function(col, state, next, errorCode) {
+      error: function (col: any, state: any, next: any, errorCode: any) {
         console.info('nested error:', arguments, this);
         col.errorCode = errorCode;
         opts.error([], errorCode);
@@ -85,7 +84,7 @@ var AppListItem = kind({
   ]
 });
 
-module.exports = kind({
+export = kind({
   name: 'BrowserPanel',
   kind: Panel,
   title: 'Homebrew Channel',
@@ -109,18 +108,18 @@ module.exports = kind({
   bindings: [
     {from: 'repository', to: '$.appList.collection'},
     {
-      from: 'repository.status', to: '$.spinner.showing', transform: function (value) {
+      from: 'repository.status', to: '$.spinner.showing', transform: function (this: any, value: any): any {
         return this.repository.isBusy() && !this.repository.isError();
       }
     },
     {
-      from: 'repository.status', to: '$.errorPopup.showing', transform: function (value) {
+      from: 'repository.status', to: '$.errorPopup.showing', transform: function (this: any, value: any): any {
         return this.repository.isError();
       }
     },
     {
-      from: 'repository.status', to: '$.errorPopup.content', transform: function (value) {
-        var statusList = this.repository.source ? this.repository.source.filter(function(s) { return s.collection.errorCode !== undefined; }).map(function(s) { console.info(s.collection); return s.collection.url + ' (' + s.collection.errorCode + ')'; }).filter(Boolean).join(', ') : '';
+      from: 'repository.status', to: '$.errorPopup.content', transform: function (this: any, value: any): any {
+        var statusList = this.repository.source ? this.repository.source.filter(function (s: any) { return s.collection.errorCode !== undefined; }).map(function (s: any) { console.info(s.collection); return s.collection.url + ' (' + s.collection.errorCode + ')'; }).filter(Boolean).join(', ') : '';
         return 'An error occured while downloading some repositories:\n'+statusList;
       }
     },
@@ -133,7 +132,7 @@ module.exports = kind({
     this.$.autostart.send({});
   },
 
-  transitionFinished: function (evt) {
+  transitionFinished: function (evt: any) {
     if (!evt.isOffscreen) {
       console.info('transitionFinished:', evt);
       this.refresh();
@@ -146,24 +145,24 @@ module.exports = kind({
     this.loadRepositories(ConfigUtils.getRepositories());
   },
 
-  loadRepositories: function (repos) {
+  loadRepositories: function (repos: any) {
     console.info('Loading from:', repos);
     if (repos.length === 0) {
       this.set('repository', new Collection([]));
     } else {
       this.set('repository', new Collection({
         model: RepoPackageModel,
-        source: repos.map(function (url) {
+        source: repos.map(function (url: any) {
           return new NestedSource({
             collection: new Collection({
               model: RepoPackageModel,
               url: url,
               source: new AjaxSource(),
               options: {parse: true},
-              parse: function (data) {
+              parse: function (data: any) {
                 try {
                   if (data && data.packages) {
-                    data.packages.forEach(function (element) {
+                    data.packages.forEach(function (element: any) {
                       element.uid = element.id + '|' + url;
                       element.repository = url;
                       element.official = url === ConfigUtils.repositoryBaseURL;
@@ -189,12 +188,12 @@ module.exports = kind({
   events: {
     onRequestPushPanel: ''
   },
-  itemSelected: function (sender, ev) {
+  itemSelected: function (sender: any, ev: any) {
     if (ev.model) {
       this.doRequestPushPanel({panel: {kind: DetailsPanel, model: ev.model, repositoryURL: ev.model.get('repository')}});
     }
   },
-  openSettings: function (sender, ev) {
+  openSettings: function (sender: any, ev: any) {
     this.doRequestPushPanel({
       panel: {
         kind: SettingsPanel,

@@ -1,38 +1,38 @@
-var
-  kind = require('enyo/kind'),
-  Spinner = require('moonstone/Spinner'),
-  DataRepeater = require('enyo/DataRepeater'),
-  Collection = require('enyo/Collection'),
-  Model = require('enyo/Model'),
-  AjaxSource = require('enyo/AjaxSource'),
-  Dialog = require('moonstone/Dialog'),
-  Panel = require('moonstone/Panel'),
-  Scroller = require('moonstone/Scroller'),
-  Divider = require('moonstone/Divider'),
-  ToggleItem = require('moonstone/ToggleItem'),
-  Tooltip = require('moonstone/Tooltip'),
-  Icon = require('moonstone/Icon'),
-  IconButton = require('moonstone/IconButton'),
-  Button = require('moonstone/Button'),
-  Input = require('moonstone/Input'),
-  InputDecorator = require('moonstone/InputDecorator'),
-  ObjectActionDecorator = require('moonstone/ObjectActionDecorator'),
-  ItemOverlay = require('moonstone/ItemOverlay'),
-  ItemOverlaySupport = ItemOverlay.ItemOverlaySupport,
-  Marquee = require('moonstone/Marquee'),
-  MarqueeText = Marquee.Text,
-  Item = require('moonstone/Item'),
-  Popup = require('moonstone/Popup'),
-  TooltipDecorator = require('moonstone/TooltipDecorator'),
-  LabeledTextItem = require('moonstone/LabeledTextItem'),
-  LunaService = require('enyo-webos/LunaService'),
-  ConfigUtils = require('../configutils.js');
+declare const global: any;
+import kind = require('enyo/kind');
+import Spinner = require('moonstone/Spinner');
+import DataRepeater = require('enyo/DataRepeater');
+import Collection = require('enyo/Collection');
+import Model = require('enyo/Model');
+import AjaxSource = require('enyo/AjaxSource');
+import Dialog = require('moonstone/Dialog');
+import Panel = require('moonstone/Panel');
+import Scroller = require('moonstone/Scroller');
+import Divider = require('moonstone/Divider');
+import ToggleItem = require('moonstone/ToggleItem');
+import Tooltip = require('moonstone/Tooltip');
+import Icon = require('moonstone/Icon');
+import IconButton = require('moonstone/IconButton');
+import Button = require('moonstone/Button');
+import Input = require('moonstone/Input');
+import InputDecorator = require('moonstone/InputDecorator');
+import ObjectActionDecorator = require('moonstone/ObjectActionDecorator');
+import ItemOverlay = require('moonstone/ItemOverlay');
+var ItemOverlaySupport = ItemOverlay.ItemOverlaySupport;
+import Marquee = require('moonstone/Marquee');
+var MarqueeText = Marquee.Text;
+import Item = require('moonstone/Item');
+import Popup = require('moonstone/Popup');
+import TooltipDecorator = require('moonstone/TooltipDecorator');
+import LabeledTextItem = require('moonstone/LabeledTextItem');
+import LunaService = require('enyo-webos/LunaService');
+import ConfigUtils = require('../configutils');
 
-var not = function (x) { return !x };
+var not = function (x: any) { return !x };
 
 var magic = {t: 0, n: 0};
 
-module.exports = kind({
+export = kind({
   name: 'SettingsPanel',
   kind: Panel,
   title: 'Settings',
@@ -171,11 +171,11 @@ module.exports = kind({
     this.$.enableDefault.set('checked', !repositoriesConfig.disableDefault);
     this.$.enableNonfree.set('checked', repositoriesConfig.enableNonfree);
 
-    global.webOS.fetchAppInfo((function (info) {
+    global.webOS.fetchAppInfo((function (this: any, info: any) {
       this.$.version.set('text', info.version);
     }).bind(this));
   },
-  transitionFinished: function (evt) {
+  transitionFinished: function (evt: any) {
     if (!evt.isOffscreen) {
       console.info('Transition finish in settings!');
       if (this.templateAddRepository !== null) {
@@ -184,15 +184,15 @@ module.exports = kind({
       }
     }
   },
-  repoClicked: function (sender, evt) {
+  repoClicked: function (sender: any, evt: any) {
     console.info(evt, evt.model);
     this.extraRepositories.remove(evt.model);
     this.saveRepositories();
   },
-  showRepoAddDialog: function (sender, evt) {
+  showRepoAddDialog: function (sender: any, evt: any) {
     this.$.repoAddDialog.show();
   },
-  addRepositorySubmit: function (sender, evt) {
+  addRepositorySubmit: function (sender: any, evt: any) {
     console.info(this.$);
     var input = this.$.repoAddDialog.$.message.$.repositoryDialogURL;
     var url = input.getValue();
@@ -204,7 +204,7 @@ module.exports = kind({
     this.$.repoAddDialog.hide();
     this.saveRepositories();
   },
-  saveRepositories: function (sender, evt) {
+  saveRepositories: function (sender: any, evt: any) {
     var repos = [];
     for (var i = 0; i < this.extraRepositories.models.length; i++) {
       repos.push(this.extraRepositories.models[i]);
@@ -216,7 +216,7 @@ module.exports = kind({
       enableNonfree: this.$.enableNonfree.get('checked'),
     });
   },
-  onGetConfiguration: function (sender, response) {
+  onGetConfiguration: function (sender: any, response: any) {
     console.info(sender, response);
     if (response.errorText) {
       this.set('rootTextStatus', response.errorText);
@@ -229,7 +229,7 @@ module.exports = kind({
       this.set('failsafe', response.failsafe);
     }
   },
-  onSetConfiguration: function (sender, response) {
+  onSetConfiguration: function (sender: any, response: any) {
     if (response.errorText) {
       this.$.errorPopup.set('content', 'An error occurred during configuration change: ' + response.errorText);
       this.$.errorPopup.show();
@@ -251,7 +251,7 @@ module.exports = kind({
     this.$.errorPopup.set('spotlightModal', true);
     this.$.errorPopup.show();
   },
-  versionTap: function (sender, evt) {
+  versionTap: function (sender: any, evt: any) {
     var t = new Date().getTime();
     if (t - magic.t > 5000) magic.n = 0;
     magic.n += 1;

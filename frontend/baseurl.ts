@@ -1,11 +1,20 @@
 // https://www.ietf.org/rfc/rfc3986.txt - page 50
-function parseURL(url) {
+interface URLParts {
+  scheme: string;
+  authority: string;
+  path: string;
+  query: string | undefined;
+  fragment: string | undefined;
+}
+
+function parseURL(url: string): URLParts {
   var re = new RegExp("^(([^:/?#]+):)?(//([^/?#]*))?([^?#]*)(\\?([^#]*))?(#(.*))?");
   var res = url.match(re);
+  if (!res) throw new Error("URL did not match RFC 3986 pattern: " + url);
   return {
-    scheme: res[2],
-    authority: res[4],
-    path: res[5],
+    scheme: res[2] || '',
+    authority: res[4] || '',
+    path: res[5] || '',
     query: res[7],
     fragment: res[9],
   };
@@ -15,7 +24,7 @@ function parseURL(url) {
  * Resolve URL url based off URL base (equivalent API to nodejs url.resolve with
  * arguments flipped)
  */
-function resolveURL(url, base) {
+function resolveURL(url: string, base: string): string {
   var p1 = parseURL(url);
   var p2 = parseURL(base);
 
@@ -47,7 +56,7 @@ function test() {
     ['/test?abc=2', 'https://google.com/ddd?a=23', 'https://google.com/test?abc=2'],
   ];
 
-  testCases.forEach(function (t) {
+  testCases.forEach(function (t: any) {
     var u1 = t[0];
     var u2 = t[1];
     var r = t[2];
@@ -56,7 +65,7 @@ function test() {
   });
 }
 
-module.exports = {
+export = {
   parseURL: parseURL,
   resolveURL: resolveURL,
   test: test,

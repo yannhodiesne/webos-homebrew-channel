@@ -1,11 +1,11 @@
-var
-  kind = require('enyo/kind'),
-  Panels = require('moonstone/Panels'),
-  IconButton = require('moonstone/IconButton'),
-  BrowserPanel = require('./BrowserPanel.js'),
-  SettingsPanel = require('./SettingsPanel.js');
+declare const window: any;
+import kind = require('enyo/kind');
+import Panels = require('moonstone/Panels');
+import IconButton = require('moonstone/IconButton');
+import BrowserPanel = require('./BrowserPanel');
+import SettingsPanel = require('./SettingsPanel');
 
-module.exports = kind({
+export = kind({
   name: 'myapp.MainView',
   classes: 'moon enyo-fit main-view',
   components: [
@@ -29,7 +29,7 @@ module.exports = kind({
 
     try {
       if (window.PalmSystem) {
-        document.addEventListener('webOSRelaunch', (function(data) {
+        document.addEventListener('webOSRelaunch', (function (this: any, data: any) {
           this.processLaunchParams(data.detail);
         }).bind(this));
         this.processLaunchParams(JSON.parse(window.PalmSystem.launchParams));
@@ -43,7 +43,7 @@ module.exports = kind({
       console.warn('Process launch params failed:', err);
     }
   },
-  processLaunchParams: function (params) {
+  processLaunchParams: function (params: any) {
     console.info('parsing params:', params);
     if (typeof params === 'object' && params.launchMode === 'addRepository') {
       console.info('panels:', this.$.panels);
@@ -62,10 +62,10 @@ module.exports = kind({
   handlers: {
     onRequestPushPanel: 'requestPushPanel',
   },
-  transitionFinish: function (evt, sender) {
+  transitionFinish: function (evt: any, sender: any) {
     document.title = this.$.panels.getActive().title;
   },
-  requestPushPanel: function (sender, ev) {
+  requestPushPanel: function (sender: any, ev: any) {
     this.$.panels.pushPanel(ev.panel);
   },
 });

@@ -8,7 +8,7 @@
         "!win32"
     ],
     "scripts": {
-        "build": "enyo pack",
+        "build": "npm run transpile && enyo pack",
         "build-service": "webpack",
         "package": "ares-package dist/ -e enyo-ilib",
         "manifest": "tools/gen-manifest.js org.webosbrew.hbchannel.manifest.json",
@@ -17,11 +17,12 @@
         "clean": "rm -rf dist/",
         "lint": "eslint .",
         "build-local": "npm-run-all --serial build-local:**",
-        "build-local:frontend": "enyo pack",
+        "build-local:frontend": "npm run transpile && enyo pack",
         "build-local:service": "webpack",
         "build-local:package": "ares-package dist/ -e enyo-ilib",
         "build-and-launch": "npm-run-all --serial build-local deploy launch",
-        "version": "node tools/sync-version.js && git add appinfo.json"
+        "version": "node tools/sync-version.js && git add appinfo.json",
+        "transpile": "tsc -p frontend/tsconfig.json && node tools/strip-use-strict.js"
     },
     "assets": [
         "appinfo.json",

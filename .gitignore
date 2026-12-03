@@ -111,3 +111,6 @@ services/bin/doas
 tools/doas/doas
 .enyocache
 dist/
+
+# Generated TS output
+frontend/**/*.js

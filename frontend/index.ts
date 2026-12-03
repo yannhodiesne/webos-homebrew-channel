@@ -4,9 +4,8 @@
   call to ready().
 */
 
-var
-  ready = require('enyo/ready'),
-  App = require('./App');
+import ready = require('enyo/ready');
+import App = require('./App');
 
 ready(function () {
   new App();

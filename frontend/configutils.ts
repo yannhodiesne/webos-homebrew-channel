@@ -1,8 +1,18 @@
+interface Repository {
+  url: string;
+}
+
+interface RepositoriesConfig {
+  repositories: Repository[];
+  disableDefault: boolean;
+  enableNonfree: boolean;
+}
+
 var repositoryBaseURL = 'https://repo.webosbrew.org/api/apps.json';
 var repositoryNonfreeBaseURL = 'https://repo.webosbrew.org/api/non-free/apps.json';
 
-function getConfig() {
-  var repositoriesConfig = {
+function getConfig(): RepositoriesConfig {
+  var repositoriesConfig: RepositoriesConfig = {
     repositories: [],
     disableDefault: false,
     enableNonfree: false,
@@ -29,10 +39,10 @@ function getConfig() {
   return repositoriesConfig;
 }
 
-function getRepositories() {
+function getRepositories(): string[] {
   try {
     var repositoriesConfig = getConfig();
-    var repos = repositoriesConfig.repositories.map(function (repo) { return repo.url; });
+    var repos = repositoriesConfig.repositories.map(function (repo: Repository) { return repo.url; });
     if (!repositoriesConfig.disableDefault) repos.push(repositoryBaseURL);
     if (repositoriesConfig.enableNonfree) repos.push(repositoryNonfreeBaseURL);
     return repos;
@@ -42,12 +52,12 @@ function getRepositories() {
   }
 }
 
-function setConfig(config) {
+function setConfig(config: RepositoriesConfig) {
   window.localStorage['repositoriesConfig'] = JSON.stringify(config);
   console.info(window.localStorage['repositoriesConfig']);
 }
 
-module.exports = {
+export = {
   repositoryBaseURL: repositoryBaseURL,
 
   getRepositories: getRepositories,

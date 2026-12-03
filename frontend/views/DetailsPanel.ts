@@ -1,29 +1,31 @@
-var
-  kind = require('enyo/kind'),
-  Panel = require('moonstone/Panel'),
-  AjaxSource = require('enyo/AjaxSource'),
-  Spinner = require('moonstone/Spinner'),
-  Popup = require('moonstone/Popup'),
-  Icon = require('moonstone/Icon'),
-  Divider = require('moonstone/Divider'),
-  Item = require('moonstone/Item'),
-  MoonImage = require('moonstone/Image'),
-  Model = require('enyo/Model'),
-  States = require('enyo/States'),
-  Button = require('moonstone/Button'),
-  ProgressButton = require('moonstone/ProgressButton'),
-  Marquee = require('moonstone/Marquee'),
-  MarqueeText = Marquee.Text,
-  BodyText = require('moonstone/BodyText'),
-  LunaService = require('enyo-webos/LunaService'),
-  Scroller = require('moonstone/Scroller'),
-  LabeledTextItem = require('moonstone/LabeledTextItem'),
-  FittableRows = require('layout/FittableRows'),
-  FittableColumns = require('layout/FittableColumns'),
-  DOMPurify = require('dompurify/dist/purify.cjs.js'),
-  resolveURL = require('../baseurl').resolveURL;
+declare const global: any;
+declare const webOS: any;
+import kind = require('enyo/kind');
+import Panel = require('moonstone/Panel');
+import AjaxSource = require('enyo/AjaxSource');
+import Spinner = require('moonstone/Spinner');
+import Popup = require('moonstone/Popup');
+import Icon = require('moonstone/Icon');
+import Divider = require('moonstone/Divider');
+import Item = require('moonstone/Item');
+import MoonImage = require('moonstone/Image');
+import Model = require('enyo/Model');
+import States = require('enyo/States');
+import Button = require('moonstone/Button');
+import ProgressButton = require('moonstone/ProgressButton');
+import Marquee = require('moonstone/Marquee');
+var MarqueeText = Marquee.Text;
+import BodyText = require('moonstone/BodyText');
+import LunaService = require('enyo-webos/LunaService');
+import Scroller = require('moonstone/Scroller');
+import LabeledTextItem = require('moonstone/LabeledTextItem');
+import FittableRows = require('layout/FittableRows');
+import FittableColumns = require('layout/FittableColumns');
+import DOMPurify = require('dompurify/dist/purify.cjs.js');
+import baseurl = require('../baseurl');
+var resolveURL = baseurl.resolveURL;
 
-DOMPurify.addHook('afterSanitizeAttributes', function (node) {
+DOMPurify.addHook('afterSanitizeAttributes', function (node: any) {
   if ('href' in node) {
     console.info(node);
 
@@ -33,34 +35,34 @@ DOMPurify.addHook('afterSanitizeAttributes', function (node) {
 });
 
 
-global.openLinkInBrowser = function (url) {
+global.openLinkInBrowser = function (url: any) {
   try {
     webOS.service.request('luna://com.webos.applicationManager', {
       method: 'launch',
       parameters: {id: 'com.webos.app.browser', params: {target: url}},
-      onSuccess: function(res) { console.info(res); },
-      onFailure: function(res) { console.warn(res); },
+      onSuccess: function (res: any) { console.info(res); },
+      onFailure: function (res: any) { console.warn(res); },
     });
   } catch (err) {
     console.warn(err);
   }
 }
 
-function versionHigher(oldVer, newVer) {
+function versionHigher(oldVer: string, newVer: string) {
   if (typeof oldVer !== 'string' || typeof newVer !== 'string') return false
 
   var oldParts = oldVer.split('.')
   var newParts = newVer.split('.')
   for (var i = 0; i < newParts.length; i++) {
-    var a = ~~newParts[i] // parse int
-    var b = ~~oldParts[i] // parse int
+    var a = ~~(newParts[i] || '') // parse int
+    var b = ~~(oldParts[i] || '') // parse int
     if (a > b) return true
     if (a < b) return false
   }
   return false
 }
 
-module.exports = kind({
+export = kind({
   name: 'DetailsPanel',
   kind: Panel,
   title: '',
@@ -208,7 +210,7 @@ module.exports = kind({
     // This is data loaded from the web service
     {from: 'packageInfo.title', to: 'title'},
     {from: 'packageInfo.id', to: 'titleBelow', transform: 'subtitleID'},
-    {from: 'descriptionModel.content', to: '$.appDescription.content', transform: function (description) {
+    {from: 'descriptionModel.content', to: '$.appDescription.content', transform: function (this: any, description: any): any {
       var sanitized = DOMPurify.sanitize(description, {FORBID_TAGS: ['style', 'form', 'input', 'button']});
       return '<div class="rich-description">' + sanitized + '</div>';
     }},
@@ -218,29 +220,29 @@ module.exports = kind({
 
     {from: 'packageInfo.sourceUrl', to: '$.projectPage.text'},
     {
-      from: 'packageInfo.sourceUrl', to: '$.projectPage.disabled', transform: function (v) {
+      from: 'packageInfo.sourceUrl', to: '$.projectPage.disabled', transform: function (this: any, v: any): any {
         return v instanceof String && v.trim().length
       }
     },
     {
-      from: 'packageInfo.rootRequired', to: '$.rootRequired.text', transform: function (value) {
+      from: 'packageInfo.rootRequired', to: '$.rootRequired.text', transform: function (this: any, value: any): any {
         return value === true ? 'yes' : value === false ? 'no' : value === 'optional' ? 'optional' : 'unknown';
       }
     },
 
     {
-      from: 'packageInfo.status', to: '$.spinner.showing', transform: function (value) {
+      from: 'packageInfo.status', to: '$.spinner.showing', transform: function (this: any, value: any): any {
         return this.packageInfo.isBusy();
       }
     },
     {
-      from: 'packageInfo.status', to: '$.errorPopup.showing', transform: function (value) {
+      from: 'packageInfo.status', to: '$.errorPopup.showing', transform: function (this: any, value: any): any {
         return this.packageInfo.isError();
       }
     },
 
     {
-      from: 'appInfo', to: '$.installButton.content', transform: function (value) {
+      from: 'appInfo', to: '$.installButton.content', transform: function (this: any, value: any): any {
         if (!value) {
           return 'Install';
         } else {
@@ -253,12 +255,12 @@ module.exports = kind({
     {from: 'packageInfo.status', to: '$.installButton.disabled', transform: 'installDisabled'},
 
     {
-      from: 'appInfo', to: '$.launchButton.disabled', transform: function (value) {
+      from: 'appInfo', to: '$.launchButton.disabled', transform: function (this: any, value: any): any {
         return !value || this.model.get('id') == 'org.webosbrew.hbchannel';
       },
     },
     {
-      from: 'appInfo', to: '$.uninstallButton.disabled', transform: function (value) {
+      from: 'appInfo', to: '$.uninstallButton.disabled', transform: function (this: any, value: any): any {
         return !value || this.model.get('id') == 'org.webosbrew.hbchannel';
       },
     },
@@ -266,7 +268,7 @@ module.exports = kind({
 
   appInfo: undefined,
 
-  transitionFinished: function (evt) {
+  transitionFinished: function (evt: any) {
     // We are launching a web request in post transition to fix a race condition
     // when showing the error popup, whoops.
     if (!evt.isOffscreen) {
@@ -274,11 +276,11 @@ module.exports = kind({
     }
   },
 
-  subtitleID: function (id) {
+  subtitleID: function (id: any) {
     return id + (!this.model.get('official') ? ' (from ' + this.repositoryURL + ')' : '');
   },
 
-  version: function (v) {
+  version: function (v: any) {
     var pkgver = (this.packageInfo && this.packageInfo.isReady()) ? this.packageInfo.get('version') : 'unknown';
     var localver = (this.appInfo && this.appInfo.version) ? this.appInfo.version : undefined;
     return pkgver + ((localver && localver != pkgver) ? ' (installed: ' + localver + ')' : '');
@@ -302,8 +304,8 @@ module.exports = kind({
       }));
       this.packageInfo.fetch({
         // Why is model.status non-observable by default!?
-        success: function (t) {t.set('status', t.status);},
-        error: function (t) {t.set('status', t.status);},
+        success: function (t: any) {t.set('status', t.status);},
+        error: function (t: any) {t.set('status', t.status);},
       });
     }
 
@@ -312,14 +314,14 @@ module.exports = kind({
         source: new AjaxSource(),
         options: {parse: true},
         url: resolveURL(this.model.get('fullDescriptionUrl'), this.repositoryURL),
-        parse: function (data) {
+        parse: function (data: any) {
           return {content: data || '<p>No description provided for this package</p>'};
         },
       }));
       this.descriptionModel.fetch({
         handleAs: 'text',
-        success: function (t) {t.set('status', t.status);},
-        error: function(t) {t.set('status', t.status);},
+        success: function (t: any) {t.set('status', t.status);},
+        error: function (t: any) {t.set('status', t.status);},
       });
     } else {
       this.set('descriptionModel', new Model({content: this.model.get('shortDescription') || '<p>No description provided for this package</p>'}));
@@ -352,7 +354,7 @@ module.exports = kind({
     this.$.uninstallButton.set('disabled', false);
   },
 
-  onInstallResponse: function (sender, msg) {
+  onInstallResponse: function (sender: any, msg: any) {
     console.info('installResponse:', msg, msg.finished, msg.statusText);
     if (msg.progress !== undefined && msg.progress < 99) {
       this.$.installButton.animateProgressTo(msg.progress);
@@ -365,7 +367,7 @@ module.exports = kind({
     }
   },
 
-  showError: function(msg, operation) {
+  showError: function (msg: any, operation: any) {
     console.info('install error:', msg);
     var errorMessage = 'An error occured during ' + operation + ': ' + msg.errorText;
     if (msg.errorText.indexOf('luna-send-pub') != -1 && msg.errorText.indexOf('ECONNREFUSED') != -1) {
@@ -375,23 +377,23 @@ module.exports = kind({
     this.$.errorPopup.show();
   },
 
-  onInstallError: function (sender, msg) {
+  onInstallError: function (sender: any, msg: any) {
     this.showError(msg, 'installation');
     this.$.installButton.set('progress', 0);
     this.$.installButton.set('disabled', false);
     this.$.installCall.cancel(this.installRequest);
   },
 
-  onUninstallResponse: function(sender, msg) {
+  onUninstallResponse: function (sender: any, msg: any) {
     this.$.appInfoCall.send({id: this.model.get("id")});
   },
 
-  onUninstallError: function (sender, msg) {
+  onUninstallError: function (sender: any, msg: any) {
     this.showError(msg, 'removal');
     this.$.appInfoCall.send({id: this.model.get("id")});
   },
 
-  onAppInfoResponse: function (sender, msg) {
+  onAppInfoResponse: function (sender: any, msg: any) {
     console.info('appInfo:', msg, sender);
     if (msg.appInfo) {
       this.set('appInfo', msg.appInfo);
@@ -399,20 +401,20 @@ module.exports = kind({
       this.set('appInfo', null);
     }
   },
-  onAppInfoError: function (sender, msg) {
+  onAppInfoError: function (sender: any, msg: any) {
     console.warn('appInfo read failed:', msg, sender);
     this.set('appInfo', null);
   },
 
-  onLaunchResponse: function (sender, msg) {
+  onLaunchResponse: function (sender: any, msg: any) {
     console.info('launch response:', msg);
   },
 
-  onLaunchError: function (sender, msg) {
+  onLaunchError: function (sender: any, msg: any) {
     console.warn('launch error:', msg);
   },
 
-  onKeyUp: function (sender, evt) {
+  onKeyUp: function (sender: any, evt: any) {
     // Remote button "5"
     if (evt.keyCode == 53) {
       this.$.installButton.set('disabled', false);
