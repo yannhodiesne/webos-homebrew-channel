@@ -12,6 +12,7 @@ import MoonImage = require('moonstone/Image');
 import Model = require('enyo/Model');
 import States = require('enyo/States');
 import Button = require('moonstone/Button');
+import Dialog = require('moonstone/Dialog');
 import ProgressButton = require('moonstone/ProgressButton');
 import Marquee = require('moonstone/Marquee');
 var MarqueeText = Marquee.Text;
@@ -48,20 +49,6 @@ global.openLinkInBrowser = function (url: any) {
   }
 }
 
-function versionHigher(oldVer: string, newVer: string) {
-  if (typeof oldVer !== 'string' || typeof newVer !== 'string') return false
-
-  var oldParts = oldVer.split('.')
-  var newParts = newVer.split('.')
-  for (var i = 0; i < newParts.length; i++) {
-    var a = ~~(newParts[i] || '') // parse int
-    var b = ~~(oldParts[i] || '') // parse int
-    if (a > b) return true
-    if (a < b) return false
-  }
-  return false
-}
-
 export = kind({
   name: 'DetailsPanel',
   kind: Panel,
@@ -81,7 +68,7 @@ export = kind({
   },
   components: [
     {kind: Spinner, name: 'spinner', content: 'Loading...', center: true, middle: true},
-    {kind: Popup, name: 'errorPopup', content: 'An error occured while loading app info.', modal: false, autoDismiss: true, allowBackKey: true, allowHtml: true},
+    {kind: Popup, name: 'errorPopup', content: 'An error occurred while loading app info.', modal: false, autoDismiss: true, allowBackKey: true, allowHtml: true},
     {
       kind: FittableColumns,
       classes: 'enyo-fill',
@@ -168,6 +155,16 @@ export = kind({
     },
 
     {
+      name: 'uninstallDialog',
+      kind: Dialog,
+      title: 'Uninstall',
+      message: 'This will remove the application and all its data. This cannot be undone.',
+      components: [
+        {kind: Button, content: 'Cancel', ontap: 'cancelUninstall'},
+        {kind: Button, content: 'Uninstall', ontap: 'confirmUninstall'},
+      ],
+    },
+    {
       kind: LunaService,
       name: 'appInfoCall',
       service: 'luna://org.webosbrew.hbchannel.service',
@@ -220,8 +217,8 @@ export = kind({
 
     {from: 'packageInfo.sourceUrl', to: '$.projectPage.text'},
     {
-      from: 'packageInfo.sourceUrl', to: '$.projectPage.disabled', transform: function (this: any, v: any): any {
-        return v instanceof String && v.trim().length
+      from: 'packageInfo.sourceUrl', to: '$.projectPage.disabled', transform: function (v: any) {
+        return !v || !String(v).trim().length
       }
     },
     {
@@ -340,7 +337,7 @@ export = kind({
     console.info('installApp...');
     this.installRequest = this.$.installCall.send({
       ipkUrl: resolveURL(this.packageInfo.get('ipkUrl'), this.model.get('manifestUrl') || this.repositoryURL),
-      ipkHash: this.packageInfo.get('ipkHash').sha256,
+      ipkHash: (this.packageInfo.get('ipkHash') || {}).sha256,
       id: this.model.get("id"),
       subscribe: true,
     });
@@ -350,8 +347,16 @@ export = kind({
     this.$.launchCall.send({id: this.model.get("id")});
   },
   uninstallApp: function () {
+    this.$.uninstallDialog.set('title', 'Uninstall ' + this.model.get('title'));
+    this.$.uninstallDialog.show();
+  },
+  cancelUninstall: function () {
+    this.$.uninstallDialog.hide();
+  },
+  confirmUninstall: function () {
+    this.$.uninstallDialog.hide();
+    this.$.uninstallButton.set('disabled', true);
     this.$.uninstallCall.send({id: this.model.get("id")});
-    this.$.uninstallButton.set('disabled', false);
   },
 
   onInstallResponse: function (sender: any, msg: any) {
@@ -369,8 +374,9 @@ export = kind({
 
   showError: function (msg: any, operation: any) {
     console.info('install error:', msg);
-    var errorMessage = 'An error occured during ' + operation + ': ' + msg.errorText;
-    if (msg.errorText.indexOf('luna-send-pub') != -1 && msg.errorText.indexOf('ECONNREFUSED') != -1) {
+    var errorText = msg.errorText || 'unknown error';
+    var errorMessage = 'An error occurred during ' + operation + ': ' + errorText;
+    if (errorText.indexOf('luna-send-pub') != -1 && errorText.indexOf('ECONNREFUSED') != -1) {
       errorMessage += '<br /><br />If you just updated Homebrew Channel app you may need to perform a reboot.';
     }
     this.$.errorPopup.setContent(DOMPurify.sanitize(errorMessage));

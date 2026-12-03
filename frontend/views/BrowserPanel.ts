@@ -96,7 +96,7 @@ export = kind({
   ],
   components: [
     {kind: Spinner, name: 'spinner', content: 'Loading...', center: true, middle: true},
-    {kind: Popup, name: 'errorPopup', content: 'An error occured while downloading some repositories.', modal: false, autoDismiss: true, allowBackKey: true},
+    {kind: Popup, name: 'errorPopup', content: 'An error occurred while downloading some repositories.', modal: false, autoDismiss: true, allowBackKey: true},
     {
       name: 'appList', selection: false, fit: true, spacing: 20, minWidth: 500, minHeight: 120, kind: DataGridList, scrollerOptions: {kind: Scroller, vertical: 'scroll', horizontal: 'hidden', spotlightPagingControls: true}, components: [
         {kind: AppListItem}
@@ -120,7 +120,7 @@ export = kind({
     {
       from: 'repository.status', to: '$.errorPopup.content', transform: function (this: any, value: any): any {
         var statusList = this.repository.source ? this.repository.source.filter(function (s: any) { return s.collection.errorCode !== undefined; }).map(function (s: any) { console.info(s.collection); return s.collection.url + ' (' + s.collection.errorCode + ')'; }).filter(Boolean).join(', ') : '';
-        return 'An error occured while downloading some repositories:\n'+statusList;
+        return 'An error occurred while downloading some repositories: ' + statusList;
       }
     },
   ],
@@ -130,13 +130,6 @@ export = kind({
 
     this.$.updateStartupScript.send({});
     this.$.autostart.send({});
-  },
-
-  transitionFinished: function (evt: any) {
-    if (!evt.isOffscreen) {
-      console.info('transitionFinished:', evt);
-      this.refresh();
-    }
   },
 
   refresh: function () {
@@ -150,8 +143,18 @@ export = kind({
     if (repos.length === 0) {
       this.set('repository', new Collection([]));
     } else {
+      var comparator = function (a: any, b: any) {
+        var at = (a.get('title') || '').toLowerCase();
+        var bt = (b.get('title') || '').toLowerCase();
+        if (at !== bt) return at < bt ? -1 : 1;
+        var ai = a.get('id') || '';
+        var bi = b.get('id') || '';
+        return ai < bi ? -1 : ai > bi ? 1 : 0;
+      };
       this.set('repository', new Collection({
         model: RepoPackageModel,
+        comparator: comparator,
+        options: {sort: true},
         source: repos.map(function (url: any) {
           return new NestedSource({
             collection: new Collection({
@@ -192,6 +195,14 @@ export = kind({
     if (ev.model) {
       this.doRequestPushPanel({panel: {kind: DetailsPanel, model: ev.model, repositoryURL: ev.model.get('repository')}});
     }
+  },
+  transitionFinished: function (evt: any) {
+    if (evt.isOffscreen) return;
+    setTimeout(() => {
+      var list = this.$.appList;
+      var focused = list.getFocusedChild();
+      if (focused) list.$.scroller.scrollToControl(focused, false, false, true);
+    }, 100);
   },
   openSettings: function (sender: any, ev: any) {
     this.doRequestPushPanel({

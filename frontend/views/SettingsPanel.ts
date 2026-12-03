@@ -1,10 +1,7 @@
 declare const global: any;
 import kind = require('enyo/kind');
-import Spinner = require('moonstone/Spinner');
 import DataRepeater = require('enyo/DataRepeater');
 import Collection = require('enyo/Collection');
-import Model = require('enyo/Model');
-import AjaxSource = require('enyo/AjaxSource');
 import Dialog = require('moonstone/Dialog');
 import Panel = require('moonstone/Panel');
 import Scroller = require('moonstone/Scroller');
@@ -12,11 +9,9 @@ import Divider = require('moonstone/Divider');
 import ToggleItem = require('moonstone/ToggleItem');
 import Tooltip = require('moonstone/Tooltip');
 import Icon = require('moonstone/Icon');
-import IconButton = require('moonstone/IconButton');
 import Button = require('moonstone/Button');
 import Input = require('moonstone/Input');
 import InputDecorator = require('moonstone/InputDecorator');
-import ObjectActionDecorator = require('moonstone/ObjectActionDecorator');
 import ItemOverlay = require('moonstone/ItemOverlay');
 var ItemOverlaySupport = ItemOverlay.ItemOverlaySupport;
 import Marquee = require('moonstone/Marquee');
@@ -76,7 +71,8 @@ export = kind({
                 {
                   kind: LabeledTextItem,
                   label: 'System reboot',
-                  text: 'Configuration changes require a system reboot to apply.',
+                  name: 'rebootStatus',
+                  text: 'No pending configuration changes',
                   ontap: 'reboot',
                 },
               ],
@@ -115,7 +111,7 @@ export = kind({
         }
       ]
     },
-    {kind: Popup, name: 'errorPopup', content: 'An error occured while downloading repository.', allowHtml: true, modal: true, allowBackKey: true},
+    {kind: Popup, name: 'errorPopup', content: 'An error occurred while downloading repository.', allowHtml: true, modal: true, allowBackKey: true},
     {kind: LunaService, name: 'getConfiguration', service: 'luna://org.webosbrew.hbchannel.service', method: 'getConfiguration', onResponse: 'onGetConfiguration', onError: 'onGetConfiguration'},
     {kind: LunaService, name: 'setConfiguration', service: 'luna://org.webosbrew.hbchannel.service', method: 'setConfiguration', onResponse: 'onSetConfiguration', onError: 'onSetConfiguration'},
     {kind: LunaService, name: 'reboot', service: 'luna://org.webosbrew.hbchannel.service', method: 'reboot'},
@@ -154,6 +150,9 @@ export = kind({
     {from: "rootIsActive", to: '$.blockUpdates.disabled', transform: not},
     {from: "rootIsActive", to: '$.failsafe.disabled', transform: not},
     {from: "rootIsActive", to: '$.reboot.disabled', transform: not},
+    {from: "rebootRequired", to: '$.rebootStatus.text', transform: function (v: any) {
+      return v ? 'Configuration changes pending - reboot required' : 'No pending configuration changes';
+    }},
     {from: "telnetEnabled", to: '$.telnet.checked', oneWay: false},
     {from: "sshdEnabled", to: '$.sshd.checked', oneWay: false},
     {from: "blockUpdates", to: '$.blockUpdates.checked', oneWay: false},
@@ -193,13 +192,19 @@ export = kind({
     this.$.repoAddDialog.show();
   },
   addRepositorySubmit: function (sender: any, evt: any) {
-    console.info(this.$);
     var input = this.$.repoAddDialog.$.message.$.repositoryDialogURL;
-    var url = input.getValue();
-    console.info('Adding', url);
-    this.extraRepositories.add([{
-      url: url,
-    }]);
+    var url = (input.getValue() || '').trim();
+    if (url && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = 'https://' + url;
+    if (!/^https?:\/\/[^\s/]+/i.test(url)) {
+      this.$.errorPopup.set('content', 'Please enter a valid http(s) URL.');
+      this.$.errorPopup.show();
+      return;
+    }
+    if (this.extraRepositories.models.some(function (m: any) { return m.get('url') === url; })) {
+      this.$.repoAddDialog.hide();
+      return;
+    }
+    this.extraRepositories.add([{url: url}]);
     input.set('value', '');
     this.$.repoAddDialog.hide();
     this.saveRepositories();
@@ -230,6 +235,7 @@ export = kind({
     }
   },
   onSetConfiguration: function (sender: any, response: any) {
+    if (!response.errorText) this.set('rebootRequired', true);
     if (response.errorText) {
       this.$.errorPopup.set('content', 'An error occurred during configuration change: ' + response.errorText);
       this.$.errorPopup.show();
@@ -244,13 +250,6 @@ export = kind({
       failsafe: this.failsafe,
     })
   },
-  reboot: function () {
-    this.$.reboot.send({reason: 'SwDownload'});
-    this.$.errorPopup.set('content', 'Rebooting...');
-    this.$.errorPopup.set('allowBackKey', false);
-    this.$.errorPopup.set('spotlightModal', true);
-    this.$.errorPopup.show();
-  },
   versionTap: function (sender: any, evt: any) {
     var t = new Date().getTime();
     if (t - magic.t > 5000) magic.n = 0;
@@ -262,5 +261,11 @@ export = kind({
       this.$.errorPopup.show();
     }
   },
+  reboot: function () {
+    this.$.reboot.send({reason: 'SwDownload'});
+    this.$.errorPopup.set('content', 'Rebooting...');
+    this.$.errorPopup.set('allowBackKey', false);
+    this.$.errorPopup.set('spotlightModal', true);
+    this.$.errorPopup.show();
+  },
 });
-
